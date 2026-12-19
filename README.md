@@ -391,7 +391,7 @@ from this repo._
 | Verdryx | shipped | wave-2 service; evaluation and quality drift, event schema v0.2 |
 | Mockryx | shipped | wave-2 service; simulation and blast-radius testing, event schema v0.2 |
 
-The table above covers the original four and wave two only. The current registry is SPEC.md §6.2, which lists 15 sources (counted from its table on 2026-11-04).
+The table above covers the original four and wave two only. The current registry is SPEC.md §6.2, which lists 15 sources (counted from its table on 2026-12-19).
 
 Event schema v0.2 (`schemas/agent-event.v0.2.schema.json`) opens the
 `source` field to any string and adds the wave-2 event types; v0.3 adds

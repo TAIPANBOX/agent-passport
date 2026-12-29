@@ -789,9 +789,9 @@ self-protection, not third-party or adversarial traffic.
 
 | `source` | `type` values |
 |---|---|
-| `tokenfuse` | `budget_exhausted` · `sustained_loop` · `spend_spike` · `fanout_explosion` · `breaker_tripped` (medium) · `dlp_block` · `taint_block` · `mcp_drift` · `identity_mismatch` (high) · `tool_call` (low) · `budget_threshold` (medium) · `run_killed` (high) · `unit_cap_exceeded` (high) · `policy_deny` (high) · `dependency_failed` (high) · `taint_shadow` (medium) · `taint_raised` (low) · `taint_cleared` (high) · `breaker_shadow` (medium) · `run_stalled` (medium) · `call_retained` (medium) · `retained_closed` (high) · `dlp_shadow` (medium) · `rate_limited` (medium) · `price_fallback` (low) |
+| `tokenfuse` | `budget_exhausted` · `sustained_loop` · `spend_spike` · `fanout_explosion` · `breaker_tripped` (medium) · `dlp_block` · `taint_block` · `mcp_drift` · `identity_mismatch` (high) · `tool_call` (low) · `budget_threshold` (medium) · `run_killed` (high) · `unit_cap_exceeded` (high) · `policy_deny` (high) · `dependency_failed` (high) · `taint_shadow` (medium) · `taint_raised` (low) · `taint_cleared` (high) · `breaker_shadow` (medium) · `run_stalled` (medium) · `call_retained` (medium) · `retained_closed` (high) · `dlp_shadow` (medium) · `rate_limited` (medium) · `price_fallback` (low) · `tool_call_cancelled` (low) · `tool_call_outcome` (medium) |
 | `engram` | `memory_written` · `reflection_run` · `contradiction_found` · `memory_forgotten` |
-| `idryx` | `identity_finding` (severity per finding) |
+| `idryx` | `identity_finding` (severity per finding) · `agent_risk` (info to critical, by level) |
 | `qryx` | `crypto_finding` · `crypto_drift` · `policy_violation` · `evidence_signed` |
 | `wardryx` | `policy_allow` (info) · `policy_deny` (high) · `approval_requested` (medium) · `approval_granted` (info) · `approval_denied` (high) · `approval_timeout` (high) · `approval_unanswered` (high) · `approval_expired` (medium) · `approval_withdrawn` (info) · `policy_updated` (high) · `agent_assertion_refused` (high) · `identity_mismatch` (high) |
 | `verdryx` | `eval_run` (info) · `quality_score` (info) · `quality_drift` (high) · `slo_burn` (high) |
@@ -861,7 +861,9 @@ aspirational:
 
 - **`identity_mismatch` (wardryx, high) is listed ahead of its producer.** `@decided 2026-10-19`: the policy decision point verifies an agent's token itself and reports a contradiction, instead of trusting the enforcement point's word for who the agent is. When wardryx is configured to verify agent tokens and one names an agent other than the one the decide request asserts, wardryx refuses the request with a 403 and makes no decision: nothing is decided, held or spent. The event is filed under the fixed subject `agent://wardryx.internal/auth/agent-token`, not under the agent the request named, and `data` carries `route`, `asserted_agent_id`, `asserted_run_id`, `token_subject`, `org`, `role` and `key_fp`. The code that writes it is on wardryx's `feat/verify-agent-token` branch, and wardryx's main branch has no such emit yet, so this row is a claim about the release that merges that branch. @measured `git -C wardryx grep -c identity_mismatch origin/main -- internal` 2026-10-19: no match; `git -C wardryx show origin/feat/verify-agent-token:internal/api/agent_token.go | grep -n 's.emit(evIdentityMismatch'` 2026-10-19: one emit, at line 69, at severity high.
 
-- **`chain_restarted` is listed ahead of its producer.** agent-conform writes `chain_broken` and `chain_unchained` today, and writes `chain_restarted` only from the release that adds it (agent-stack-go, AS1). The row carries a reserved mark on the whole source, which would also mark the two types that are written today, so this bullet says it instead. With `identity_mismatch` above, this is one of the two rows in this table that are ahead of their producer.
+- **`chain_restarted` is listed ahead of its producer.** agent-conform writes `chain_broken` and `chain_unchained` today, and writes `chain_restarted` only from the release that adds it (agent-stack-go, AS1). The row carries a reserved mark on the whole source, which would also mark the two types that are written today, so this bullet says it instead. `identity_mismatch` above, and `agent_risk`, `tool_call_cancelled` and `tool_call_outcome` below, are marked the same way.
+
+- **`tool_call_cancelled` and `tool_call_outcome` are listed ahead of their producer** (@decided 2026-12-29). TokenFuse's MCP broker writes `tool_call` today and neither of these two: an unanswered call is in the answer to the agent (`error.data.kind` `outcome_unknown`) and in the broker's log. Both types are claims about the TokenFuse release that first writes them.
 
 - **`idryx` emitted nothing into this envelope until 2026-08-10**, and the
   seven names reserved for it were wrong in both directions. It shipped 25
@@ -889,6 +891,8 @@ aspirational:
   tax that stops detectors being written. One type also settles the collision by
   construction: `mcp_drift` stays tokenfuse's wire string and idryx's detector
   of that name travels in `data`.
+- **`agent_risk` is the second type `idryx` has, and it is listed ahead of its producer** (@decided 2026-12-29). It is one level per agent, not one more finding: see the `agent_risk` paragraphs below. Like the other rows marked this way, it is a claim about the idryx release that first writes it.
+
 - **`verdryx` and `mockryx` were missing** although both have emitted for some
   time. A source absent from this table is worse than a wrong row: nothing
   tells a consumer those events exist at all.
@@ -1284,6 +1288,80 @@ auditing a clearance needs to tell those apart. A field that was always true
 would be worth nothing, which is the same argument §6.2 makes about
 `scopyx`'s `enforcement` and `dependency_failed`'s `effect`: two honest states
 that are not the same guarantee, and counting them as one loses the difference.
+
+**`tool_call_cancelled` (low)** and **`tool_call_outcome` (medium)** are what
+happens to a brokered tool call after its `tool_call` record (@decided
+2026-12-29). `tool_call` is written before the call is handed on, so it says a
+call was brokered and never how it ended. These two are further records about
+that same call, never a second call: a consumer counting tool calls counts
+`tool_call` and nothing else.
+
+`tool_call_cancelled` says the CALLER took a `tools/call` back while the broker
+was still waiting for its answer (MCP `notifications/cancelled` naming that
+request). It is a request to stop and no evidence that the tool stopped.
+`low`, fixed. `data`: `call_id`, `tool`, `upstream` and `may_have_run` (`true`
+once the request may have left the broker). The caller's free-text reason is not
+carried.
+
+`tool_call_outcome` says a brokered `tools/call` ended with no answer from the
+tool server. It is written only for a call the server may have received; an
+answered call, an answer that is a refusal, and a connection that was never
+made write none, so the absence of this record is not a claim of success.
+`data`: `call_id`, `tool`, `upstream`, `may_have_run` (always `true`) and
+`outcome`, which is one of:
+
+- `unknown`: the broker waited and got nothing that is an answer (silence past
+  its limit, a broken stream, a status that does not say whether the tool ran),
+  and told the caller so;
+- `abandoned`: the broker stopped waiting because the caller left, or had
+  cancelled the call, before any answer, so no one was told the result.
+
+A consumer meeting an `outcome` it does not know treats it as `unknown`.
+`medium`, fixed: the tool may have run, and a person may need to check before it
+is run again. One type with the outcome in `data`, for the reason
+`dependency_failed` gives.
+
+`call_id` is an opaque string the broker mints for one brokered call and puts in
+the `data` of that call's `tool_call` record and of these two. It is how a
+consumer joins them; it is not the JSON-RPC id, which repeats across sessions.
+`tool` and `upstream` mean what they mean in `tool_call`, so an `upstream`
+carries no credential. Neither record carries arguments or results. The envelope
+(`agent_id`, `run_id`, `on_behalf_of`) is that of the `tool_call` it follows.
+
+**`agent_risk`** is Idryx's one level for one agent (@decided 2026-12-29), a
+summary of its own findings, not a new finding. `data.level` is one of five
+values, and the envelope's `severity` follows from it:
+
+- `critical` (severity `critical`): a critical finding, or Idryx's compound
+  rule over high findings;
+- `high` (severity `high`): the worst finding is high;
+- `elevated` (severity `medium`): the worst finding is medium;
+- `unknown` (severity `low`): no reason found, and not every needed source was
+  read or the agent was not seen in it;
+- `baseline` (severity `info`): no reason found and every needed source was
+  read.
+
+They order `critical > high > elevated > unknown > baseline`. No data is
+`unknown`, never `baseline`: a consumer MUST NOT show an agent with no
+`agent_risk` record, or with a `level` it does not know, as `baseline`.
+`baseline` says that no rule fired on a full read, not that the agent is safe.
+
+`data` carries `schema` (`idryx.risk/v1`), `level`, `previous` (the level of the
+agent's last record, absent on the first), `reasons` (at most 16 strings, each
+`<detector>:<severity>` or `not_observed:<source plane>`), `compound` (the
+detector names that together raised `high` to `critical`, empty otherwise),
+`at_least` (the level is a lower bound because a source was missing),
+`not_read` (source planes not read, or read but stale), `declared_out` (planes
+the operator said it does not run) and `refresh`. Detector names, severities and
+plane names only: no finding summary, and no person's id.
+
+It is written when the level or the set of reasons changes, and again with
+`refresh: true` once the last one is over 24 hours old. The newest record for an
+agent replaces the older ones, and a consumer MUST read one older than 48 hours
+as `unknown`. The subject is an established agent identity; a `claimed:` subject
+has findings and no level. Idryx writes it to a stream of its own,
+`idryx-risk.ndjson`, under the one `source` `idryx`: a reader that maps a file's
+stem to its source maps `idryx-risk` to `idryx`.
 
 `slo_burn` is the first type in this registry that reports a STANDING
 QUANTITY rather than an occurrence. Every type above says that a thing

@@ -288,9 +288,9 @@ Registered sources today:
 
 | `source` | Product | `type` values |
 |---|---|---|
-| `tokenfuse` | spend governance | `budget_exhausted` · `sustained_loop` · `spend_spike` · `fanout_explosion` · `breaker_tripped` (medium) · `dlp_block` · `taint_block` · `mcp_drift` · `identity_mismatch` (high) · `tool_call` (low) · `budget_threshold` (medium) · `run_killed` (high) · `unit_cap_exceeded` (high) · `policy_deny` (high) · `dependency_failed` (high) · `taint_shadow` (medium) · `taint_raised` (low) · `taint_cleared` (high) · `breaker_shadow` (medium) · `run_stalled` (medium) · `call_retained` (medium) · `retained_closed` (high) · `dlp_shadow` (medium) · `rate_limited` (medium) · `price_fallback` (low) |
+| `tokenfuse` | spend governance | `budget_exhausted` · `sustained_loop` · `spend_spike` · `fanout_explosion` · `breaker_tripped` (medium) · `dlp_block` · `taint_block` · `mcp_drift` · `identity_mismatch` (high) · `tool_call` (low) · `budget_threshold` (medium) · `run_killed` (high) · `unit_cap_exceeded` (high) · `policy_deny` (high) · `dependency_failed` (high) · `taint_shadow` (medium) · `taint_raised` (low) · `taint_cleared` (high) · `breaker_shadow` (medium) · `run_stalled` (medium) · `call_retained` (medium) · `retained_closed` (high) · `dlp_shadow` (medium) · `rate_limited` (medium) · `price_fallback` (low) · `tool_call_cancelled` (low) · `tool_call_outcome` (medium) |
 | `engram` | memory governance | `memory_written` · `reflection_run` · `contradiction_found` · `memory_forgotten` |
-| `idryx` | identity and access governance | `identity_finding` (severity per finding) |
+| `idryx` | identity and access governance | `identity_finding` (severity per finding) · `agent_risk` (info to critical, by level) |
 | `qryx` | cryptographic evidence | `crypto_finding` · `crypto_drift` · `policy_violation` · `evidence_signed` |
 | `wardryx` | policy and approval gating (wave 2) | `policy_allow` (info) · `policy_deny` (high) · `approval_requested` (medium) · `approval_granted` (info) · `approval_denied` (high) · `approval_timeout` (high) · `approval_unanswered` (high) · `approval_expired` (medium) · `approval_withdrawn` (info) · `policy_updated` (high) · `agent_assertion_refused` (high) · `identity_mismatch` (high) |
 | `verdryx` | evaluation and quality drift (wave 2) | `eval_run` (info) · `quality_score` (info) · `quality_drift` (high) · `slo_burn` (high) |
@@ -329,6 +329,12 @@ hold has simply sat undecided: nothing decayed, nobody answered.
 `approval_expired` and `approval_withdrawn` close a hold nobody decided: wardryx
 closed it after its hold lifetime, or the held agent withdrew it. Neither is a
 person's decision, so neither is `approval_denied`.
+
+`agent_risk` is Idryx's one level per agent: `critical`, `high`, `elevated`,
+`unknown` or `baseline`, where no data reads `unknown` and never `baseline`.
+`tool_call_cancelled` and `tool_call_outcome` (`unknown` or `abandoned`) follow
+a `tool_call` record and are not calls of their own. All three are listed ahead
+of their producers; SPEC.md §6.2 carries their `data`.
 
 The first four TokenFuse types are its existing incident taxonomy
 verbatim, zero renaming. Consumers MUST accept events whose `schema` is

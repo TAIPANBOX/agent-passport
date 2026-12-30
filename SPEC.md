@@ -861,9 +861,9 @@ aspirational:
 
 - **`identity_mismatch` (wardryx, high) is listed ahead of its producer.** `@decided 2026-10-19`: the policy decision point verifies an agent's token itself and reports a contradiction, instead of trusting the enforcement point's word for who the agent is. When wardryx is configured to verify agent tokens and one names an agent other than the one the decide request asserts, wardryx refuses the request with a 403 and makes no decision: nothing is decided, held or spent. The event is filed under the fixed subject `agent://wardryx.internal/auth/agent-token`, not under the agent the request named, and `data` carries `route`, `asserted_agent_id`, `asserted_run_id`, `token_subject`, `org`, `role` and `key_fp`. The code that writes it is on wardryx's `feat/verify-agent-token` branch, and wardryx's main branch has no such emit yet, so this row is a claim about the release that merges that branch. @measured `git -C wardryx grep -c identity_mismatch origin/main -- internal` 2026-10-19: no match; `git -C wardryx show origin/feat/verify-agent-token:internal/api/agent_token.go | grep -n 's.emit(evIdentityMismatch'` 2026-10-19: one emit, at line 69, at severity high.
 
-- **`chain_restarted` is listed ahead of its producer.** agent-conform writes `chain_broken` and `chain_unchained` today, and writes `chain_restarted` only from the release that adds it (agent-stack-go, AS1). The row carries a reserved mark on the whole source, which would also mark the two types that are written today, so this bullet says it instead. `identity_mismatch` above, and `agent_risk`, `tool_call_cancelled` and `tool_call_outcome` below, are marked the same way.
+- **`chain_restarted` is listed ahead of its producer.** agent-conform writes `chain_broken` and `chain_unchained` today, and writes `chain_restarted` only from the release that adds it (agent-stack-go, AS1). The row carries a reserved mark on the whole source, which would also mark the two types that are written today, so this bullet says it instead. `identity_mismatch` above is marked the same way.
 
-- **`tool_call_cancelled` and `tool_call_outcome` are listed ahead of their producer** (@decided 2026-12-29). TokenFuse's MCP broker writes `tool_call` today and neither of these two: an unanswered call is in the answer to the agent (`error.data.kind` `outcome_unknown`) and in the broker's log. Both types are claims about the TokenFuse release that first writes them.
+- **TokenFuse's MCP broker writes `tool_call_cancelled` and `tool_call_outcome`** from TokenFuse 1.41.0.
 
 - **`idryx` emitted nothing into this envelope until 2026-08-10**, and the
   seven names reserved for it were wrong in both directions. It shipped 25
@@ -891,7 +891,7 @@ aspirational:
   tax that stops detectors being written. One type also settles the collision by
   construction: `mcp_drift` stays tokenfuse's wire string and idryx's detector
   of that name travels in `data`.
-- **`agent_risk` is the second type `idryx` has, and it is listed ahead of its producer** (@decided 2026-12-29). It is one level per agent, not one more finding: see the `agent_risk` paragraphs below. Like the other rows marked this way, it is a claim about the idryx release that first writes it.
+- **`agent_risk` is the second type `idryx` has.** It is one level per agent, not one more finding: see the `agent_risk` paragraphs below. From idryx 1.6.0, `idryx serve` writes it when `IDRYX_RISK_EVENTS` names a journal.
 
 - **`verdryx` and `mockryx` were missing** although both have emitted for some
   time. A source absent from this table is worse than a wrong row: nothing
@@ -1314,7 +1314,11 @@ made write none, so the absence of this record is not a claim of success.
   its limit, a broken stream, a status that does not say whether the tool ran),
   and told the caller so;
 - `abandoned`: the broker stopped waiting because the caller left, or had
-  cancelled the call, before any answer, so no one was told the result.
+  cancelled the call, before any answer, so no one was told the result. A caller
+  that goes away while the broker is still connecting to the upstream is also
+  recorded as `abandoned`, with `may_have_run` `true`, although the server may
+  never have received the call: the broker's HTTP client does not say that
+  nothing was sent.
 
 A consumer meeting an `outcome` it does not know treats it as `unknown`.
 `medium`, fixed: the tool may have run, and a person may need to check before it

@@ -335,8 +335,8 @@ person's decision, so neither is `approval_denied`.
 finding about a `claimed:` use of the agent's name raises no level and takes
 `baseline` away, with the reason `claimed:<detector>:<severity>`.
 `tool_call_cancelled` and `tool_call_outcome` (`unknown` or `abandoned`) follow
-a `tool_call` record and are not calls of their own. All three are listed ahead
-of their producers; SPEC.md §6.2 carries their `data`.
+a `tool_call` record and are not calls of their own. SPEC.md §6.2 carries the
+`data` of all three.
 
 The first four TokenFuse types are its existing incident taxonomy
 verbatim, zero renaming. Consumers MUST accept events whose `schema` is

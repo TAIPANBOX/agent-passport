@@ -11,6 +11,12 @@ Feature: An agent's risk level and the fate of a tool call have registered names
     Then the check passes, because the idryx row lists that type
     # @gate: scripts/artifacts-match-registry.sh
 
+  Scenario: an agent_risk record says a claim of the agent's name took baseline away
+    Given the example record with level "unknown", a run_id, and a reason of the form "claimed:<detector>:<severity>"
+    When the examples are checked against the event schemas and the registry
+    Then the record is accepted, because the third form of a reason is additive
+    # @gate: scripts/version-compatibility.sh
+
   Scenario: the registry accepts the two tool call records from tokenfuse
     Given event lines of type "tool_call_cancelled" and "tool_call_outcome" with source "tokenfuse"
     When the registry check reads those lines against SPEC 6.2

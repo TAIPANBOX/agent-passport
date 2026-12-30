@@ -1336,10 +1336,11 @@ values, and the envelope's `severity` follows from it:
   rule over high findings;
 - `high` (severity `high`): the worst finding is high;
 - `elevated` (severity `medium`): the worst finding is medium;
-- `unknown` (severity `low`): no reason found, and not every needed source was
-  read or the agent was not seen in it;
-- `baseline` (severity `info`): no reason found and every needed source was
-  read.
+- `unknown` (severity `low`): no finding at medium or above about the agent, and
+  not every needed source was read, or the agent was not seen in it, or a finding
+  at medium or above stands about a claim of its name;
+- `baseline` (severity `info`): no such finding about the agent or about a claim
+  of its name, and every needed source was read.
 
 They order `critical > high > elevated > unknown > baseline`. No data is
 `unknown`, never `baseline`: a consumer MUST NOT show an agent with no
@@ -1348,12 +1349,30 @@ They order `critical > high > elevated > unknown > baseline`. No data is
 
 `data` carries `schema` (`idryx.risk/v1`), `level`, `previous` (the level of the
 agent's last record, absent on the first), `reasons` (at most 16 strings, each
-`<detector>:<severity>` or `not_observed:<source plane>`), `compound` (the
+`<detector>:<severity>`, `not_observed:<source plane>` or
+`claimed:<detector>:<severity>`), `compound` (the
 detector names that together raised `high` to `critical`, empty otherwise),
 `at_least` (the level is a lower bound because a source was missing),
 `not_read` (source planes not read, or read but stale), `declared_out` (planes
 the operator said it does not run) and `refresh`. Detector names, severities and
 plane names only: no finding summary, and no person's id.
+
+`claimed:<detector>:<severity>` is a finding, at medium or above, about the
+`claimed:` subject that names this agent (section 3.3) (@decided 2026-12-30). A
+claim is what a process said of itself, so it never raises a level: anybody could
+otherwise push another agent to `critical` by using its name. It does take
+`baseline` away, since somebody acting under the name is not "no rule fired":
+where the level would be `baseline` it is `unknown`, and this is its reason. A
+level above `unknown` stays as it is and does not list it. The form is additive.
+A reader that shows `reasons` as opaque strings needs no change, one that splits
+them MUST pass over a form it does not know and keep the level, and one that
+reads only `level` and `severity`, as Heraldyx does for its mail, sees `unknown`.
+Trailryx seals the record without reading `data`.
+
+The record carries a `run_id`, as every record of Idryx's does: Idryx makes one
+for each process and stamps it on all that process writes, so it names the run of
+Idryx and not a run of the agent. The envelope keeps `run_id` optional, and
+Trailryx refuses a record without one.
 
 It is written when the level or the set of reasons changes, and again with
 `refresh: true` once the last one is over 24 hours old. The newest record for an

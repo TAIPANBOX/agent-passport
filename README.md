@@ -331,7 +331,9 @@ closed it after its hold lifetime, or the held agent withdrew it. Neither is a
 person's decision, so neither is `approval_denied`.
 
 `agent_risk` is Idryx's one level per agent: `critical`, `high`, `elevated`,
-`unknown` or `baseline`, where no data reads `unknown` and never `baseline`.
+`unknown` or `baseline`, where no data reads `unknown` and never `baseline`. A
+finding about a `claimed:` use of the agent's name raises no level and takes
+`baseline` away, with the reason `claimed:<detector>:<severity>`.
 `tool_call_cancelled` and `tool_call_outcome` (`unknown` or `abandoned`) follow
 a `tool_call` record and are not calls of their own. All three are listed ahead
 of their producers; SPEC.md §6.2 carries their `data`.
